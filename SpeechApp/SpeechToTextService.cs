@@ -42,9 +42,10 @@ namespace SpeechApp
         public void StartListening()
         {
             waveIn = new WaveIn();
+            waveIn.DeviceNumber = -1; // -1 = Windows'un varsayılan mikrofonu
             waveIn.WaveFormat = new WaveFormat(16000, 1); // 16 kHz, mono
             waveIn.DataAvailable += WaveIn_DataAvailable;
-            waveIn.StartRecording();
+            waveIn.StartRecording();    
             IsListening = true;
         }
 
