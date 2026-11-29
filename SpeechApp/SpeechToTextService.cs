@@ -10,6 +10,7 @@ namespace SpeechApp
         private Model model;
         private VoskRecognizer recognizer;
         private WaveIn waveIn;
+        private object lockObject = new object(); // Aynı anda iki thread'in Vosk'u kullanmasını engeller
 
         public bool IsListening { get; set; }
 
@@ -60,14 +61,19 @@ namespace SpeechApp
             waveIn = null;
 
             // Son söylenen kısmı da al
-            string text = GetTextFromResult(recognizer.FinalResult());
+            string text;
+            lock (lockObject)
+            {
+                text = GetTextFromResult(recognizer.FinalResult());
+            }
+
             if (text != "")
             {
                 OnTextRecognized(text);
             }
         }
 
-        // Mikrofondan ses verisi geldikçe çalışır
+        // Mikrofondan ses verisi geldikçe çalışır (arka plandaki bir thread'de)
         private void WaveIn_DataAvailable(object sender, WaveInEventArgs e)
         {
             if (IsListening == false)
@@ -75,14 +81,19 @@ namespace SpeechApp
                 return;
             }
 
-            // true dönerse bir cümle tamamlanmıştır
-            if (recognizer.AcceptWaveform(e.Buffer, e.BytesRecorded))
+            string text = "";
+            lock (lockObject)
             {
-                string text = GetTextFromResult(recognizer.Result());
-                if (text != "")
+                // true dönerse bir cümle tamamlanmıştır
+                if (recognizer.AcceptWaveform(e.Buffer, e.BytesRecorded))
                 {
-                    OnTextRecognized(text);
+                    text = GetTextFromResult(recognizer.Result());
                 }
+            }
+
+            if (text != "")
+            {
+                OnTextRecognized(text);
             }
         }
 
